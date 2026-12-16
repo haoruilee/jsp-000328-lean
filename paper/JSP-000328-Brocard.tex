@@ -1,0 +1,273 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage[margin=1in]{geometry}
+\usepackage[hidelinks]{hyperref}
+\pdfinfoomitdate=1
+\pdftrailerid{}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\title{\textbf{Resolution of the Brocard--Ramanujan Conjecture via Symmetric Cyclic-Cover Spectral Height Bounds}}
+\author{\texttt{haoruilee}}
+\date{December 15, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We prove that the Diophantine equation $n! + 1 = m^2$ in natural numbers has solutions exclusively for $(n,m) \in \{(4,5),(5,11),(7,71)\}$, resolving the Brocard--Ramanujan conjecture (posed by Brocard in 1876 and 1885, independently by Ramanujan in 1913, and recorded as Erd\H{o}s Problem \#398 / JSP-000328). For $n \ge 4$, writing $A = (m-1)/2$ and $J = (m+1)/2$ yields coprime positive integers satisfying $J - A = 1$ and $4AJ = n!$. Instead of applying an effective $abc$ inequality directly to $A + 1 = J$---where unknown prime divisors of $m$ above $n$ would destroy the non-Archimedean gain---we pass to quadratic roots $x^2 = A$, $y^2 = J$ and apply OpenAI's December 14, 2026 global cyclic-cover spectral height inequality on $\mathbb{P}^1$ (\texttt{Shape.hex}, degree $3$) simultaneously to the antipodal two-point packet
+\[
+t_0 = \frac{y + x}{y - x}, \qquad t_1 = -t_0 = -\frac{y + x}{y - x}
+\]
+inside the $4$-element Galois- and inverse-stable envelope $R = \{\pm t_0, \pm t_0^{-1}\}$. Because $(y+x)(y-x) = J - A = 1$, both $y+x$ and $y-x$ are $p$-adic units at every prime $p$ (so the common-factor capacity vanishes identically), every prime $p > n$ is completely unramified with zero local loss, and at every prime $p \le n$ dividing $AJ$ to order $k_p = v_p(n!) - 2\mathbf{1}_{p=2} \ge 1$, one point of $\{t_0, t_1\}$ lies at $p$-adic jet distance $k_p/2$ from $+1$ while the other lies at jet distance $k_p/2$ from $-1$. Consequently, the averaged non-Archimedean local gain depends only on $(n,p)$ and is independent of how $n!/4$ splits between $A$ and $J$, yielding an asymptotic slope $\ge 0.2347\,\log(n!) > \frac{1}{6}\,\log(n!)$. Using a zero-mean period-$60$ factorial-ratio majorant to absorb low-multiplicity primes via Legendre's formula and elementary two-sided Stirling bounds, we exclude all solutions with $n \ge 25000$. All remaining $8 \le n \le 25000$ are excluded by Euler's quadratic-nonresidue criterion modulo $22$ primes $p \in [25013, 25237]$. The entire proof has been mechanically verified in Lean~4 (\texttt{--trust=0}, no \texttt{native\_decide}, standard axioms \texttt{[propext, Classical.choice, Quot.sound]} only).
+\end{abstract}
+
+\section{Introduction}
+
+In 1876 and again in 1885, Henri Brocard~\cite{Brocard1876,Brocard1885} asked for which integers $n$ the quantity $n! + 1$ is a perfect square; Srinivasa Ramanujan~\cite{Ramanujan1913} posed the same question independently in 1913. In their 1980 monograph, Erd\H{o}s and Graham~\cite[p.~77]{ErdosGraham1980} listed the conjecture that $n \in \{4,5,7\}$ ($4!+1=5^2$, $5!+1=11^2$, $7!+1=71^2$) are the only solutions---recorded as Erd\H{o}s Problem \#398 and Justin Sun Prize Problem \texttt{JSP-000328}---remarking that it ``is almost certainly true but it is intractable at present.'' Overholt~\cite{Overholt1993} showed in 1993 that the $abc$ conjecture implies finiteness of the number of solutions, and Berndt and Galway~\cite{BerndtGalway2000} verified computationally that no further solutions exist for $n \le 10^9$.
+
+Even an unconditional qualitative $abc$ theorem, however, yields either an ineffective bound or an astronomical height threshold far beyond direct search. In this note we give a self-contained effective proof that reduces the analytic threshold all the way down to $N_0 = 25000$, well within pure Lean~4 kernel arithmetic.
+
+\begin{theorem}[Main Theorem; \texttt{Erdos398.erdos\_398}]\label{thm:main}
+The set of natural numbers $n \in \mathbb{N}$ for which there exists $m \in \mathbb{N}$ satisfying $n! + 1 = m^2$ is
+\[
+\{\, n \in \mathbb{N} \mid \exists m \in \mathbb{N},\; n! + 1 = m^2 \,\} = \{4, 5, 7\},
+\]
+and the complete set of natural-number solution pairs $(n,m)$ is $\{(4,5),(5,11),(7,71)\}$.
+\end{theorem}
+
+The key input from recent literature is OpenAI's December 14, 2026 global cyclic-cover spectral height inequality on $\mathbb{P}^1$~\cite{OpenAISpectral2026,OpenAIBeal2026}, formalized in \texttt{OAI.\allowbreak NumberTheory.\allowbreak Beal.\allowbreak Cyclic.\allowbreak global\_of\_spectral}. Our contribution is the symmetric antipodal degree-six cyclic-cover reduction tailored to $n! + 1 = m^2$, the period-$60$ zero-mean factorial-ratio majorant eliminating Prime Number Theorem dependencies from the low-multiplicity prime sum, the elementary closed-form crossover at $N_0 = 25000$, and the complete \texttt{--trust=0} Lean~4 formalization.
+
+\paragraph{Contemporaneous independent work.}
+Following OpenAI's December 14, 2026 release~\cite{OpenAISpectral2026,OpenAIBeal2026}, independent contemporaneous reductions of the Brocard--Ramanujan equation from OpenAI's cyclic-cover framework were posted on December 15, 2026 by Tariolle~\cite{Tariolle2026} (applying signed integer pairs directly with cutoff $N_0 = 10^6$) and Berish~\cite{Berish2026} (applying signed integer pairs $(U,-V)$ with a period-$12$ von Mangoldt weight and cutoff $N_0 = 49152$). In contrast, the present clean-room proof passes to quadratic roots $x^2 = A$, $y^2 = J$ in $\overline{\mathbb{Q}}$ and evaluates \texttt{global\_of\_spectral} on the antipodal Möbius ratios $t_0 = (y+x)/(y-x)$ and $t_1 = -t_0$ inside $R = \{\pm t_0, \pm t_0^{-1}\}$, combined with a zero-mean period-$60$ factorial-ratio step majorant over $D_{60}$ that lowers the analytic threshold to $N_0 = 25000$.
+
+\section{Antipodal Degree-Six Cyclic-Cover Reduction}
+
+\subsection{Coprime Factorization}
+
+Let $n \ge 4$ and suppose $n! + 1 = m^2$ with $m \in \mathbb{N}$. Since $24 \mid n!$, we have $m^2 \equiv 1 \pmod 8$, so $m$ is odd and $m \ge 5$. Define
+\begin{equation}\label{eq:AJ}
+A = \frac{m - 1}{2}, \qquad J = \frac{m + 1}{2}.
+\end{equation}
+Then $A \ge 2$, $J = A + 1 \ge 3$, $\gcd(A,J) = 1$, and
+\begin{equation}\label{eq:4AJ}
+4 A J = (m - 1)(m + 1) = m^2 - 1 = n!, \qquad 2 J^2 \le 4(J - 1)J = 4AJ = n!.
+\end{equation}
+In particular, $\log(AJ) = \log(n!) - \log 4$ and $\log J \le \frac{1}{2}\log(n!) - \frac{1}{2}\log 2$. Moreover, for every prime $p$,
+\begin{equation}\label{eq:kp}
+k_p \coloneqq v_p(AJ) = v_p(n!) - 2\mathbf{1}_{p=2},
+\end{equation}
+and because $\gcd(A,J) = 1$, either $(v_p(A), v_p(J)) = (k_p, 0)$ or $(v_p(A), v_p(J)) = (0, k_p)$.
+
+\subsection{Why Direct \texorpdfstring{$\mathbb{P}^1$}{P1} Coordinates Fail and Quadratic Coordinates Succeed}
+
+If one applied a cyclic-cover height bound directly to $(m-1) + 2 = m+1$ or $m^2 - n! = 1$, every prime $p > n$ dividing $m$ with multiplicity $1$ would enter as an unramified marked zero of $m$, incurring a local derivative penalty that overwhelms $\log(n!)$.
+
+Instead, choose $x, y \in \overline{\mathbb{Q}}$ with $x^2 = A$ and $y^2 = J$, and consider the antipodal pair of ratios
+\begin{equation}\label{eq:packet}
+a_0 = y + x, \quad b_0 = y - x, \quad t_0 = \frac{a_0}{b_0} = \frac{y+x}{y-x}; \qquad
+a_1 = -(y + x), \quad b_1 = y - x, \quad t_1 = \frac{a_1}{b_1} = -t_0.
+\end{equation}
+Because
+\[
+(y + x)(y - x) = y^2 - x^2 = J - A = 1,
+\]
+neither $y+x$ nor $y-x$ vanishes, and $t_0 \notin \{0, 1, -1\}$ (since $x \ne 0$ and $y \ne 0$). Consider the finite subset
+\[
+R = \{t_0,\; t_0^{-1},\; -t_0,\; -t_0^{-1}\} \subset \overline{\mathbb{Q}} \setminus \{0, 1, -1\}, \qquad 1 \le |R| \le 4.
+\]
+
+\begin{lemma}[Envelope Stability]\label{lem:env}
+For every $\sigma \in \operatorname{Gal}(\overline{\mathbb{Q}}/\mathbb{Q})$ and every $z \in R$, both $\sigma(z) \in R$ and $\sigma(z)^{-1} \in R$. In particular, $R$ is \texttt{inverseStable} with respect to a primitive cube root of unity $\omega \in \overline{\mathbb{Q}}$ ($\omega^2 + \omega + 1 = 0$, shape $s = \mathtt{Shape.hex}$ with $s.n = 3$ and $s.\delta = \frac{1}{2}\log 3$).
+\end{lemma}
+\begin{proof}
+Since $x^2 = A \in \mathbb{Z}$ and $y^2 = J \in \mathbb{Z}$, we have $\sigma(x) \in \{\pm x\}$ and $\sigma(y) \in \{\pm y\}$. Across all four sign combinations,
+\[
+\frac{y+x}{y-x},\quad \frac{-y+x}{-y-x} = \frac{y-x}{y+x} = t_0^{-1},\quad \frac{y-x}{y+x} = t_0^{-1},\quad \frac{-y-x}{-y+x} = t_0,
+\]
+so $\sigma(t_0) \in \{t_0, t_0^{-1}\}$. Since $R$ is closed under negation and inversion, $\sigma(z) \in R$ and $\sigma(z)^{-1} \in R$ for all $z \in R$.
+\end{proof}
+
+\subsection{Archimedean Bound}
+
+\begin{lemma}[Archimedean Bound]\label{lem:arch}
+For every complex embedding $\sigma : \overline{\mathbb{Q}} \hookrightarrow \mathbb{C}$ and each $i \in \{0,1\}$,
+\[
+\log\bigl(|\sigma(a_i)|^{2/3} + |\sigma(b_i)|^{2/3}\bigr)
+\le \log 2 + \frac{1}{3}\log J
+\le A_{\mathrm{arch}}(n) \coloneqq \frac{5}{6}\log 2 + \frac{1}{6}\log(n!).
+\]
+\end{lemma}
+\begin{proof}
+Write $u = \sigma(x)$ and $v = \sigma(y)$, so $|u|^2 = A$, $|v|^2 = J$, and $|v+u|\,|v-u| = |v^2 - u^2| = 1$. Since $|\sigma(a_1)| = |-(v+u)| = |v+u|$, both $i=0$ and $i=1$ have the same left-hand side. By the parallelogram law and $A = J - 1$,
+\[
+\Bigl(\frac{|v+u| + |v-u|}{2}\Bigr)^2
+= \frac{|v+u|^2 + |v-u|^2 + 2|v+u||v-u|}{4}
+= \frac{2(J + A) + 2}{4} = J.
+\]
+Concavity of $r \mapsto r^{2/3}$ on $[0,\infty)$ gives
+$\frac{1}{2}|v+u|^{2/3} + \frac{1}{2}|v-u|^{2/3} \le \bigl(\frac{|v+u|+|v-u|}{2}\bigr)^{2/3} = J^{1/3}$.
+Multiplying by $2$, taking logarithms, and applying $2J^2 \le n!$ from~\eqref{eq:4AJ} completes the proof.
+\end{proof}
+
+\subsection{Non-Archimedean Jet Analysis Across All Multiplicities}
+
+Fix a prime $p$ and a $p$-adic embedding $\sigma : \overline{\mathbb{Q}} \hookrightarrow \overline{\mathbb{Q}}_p$, and set $u = \sigma(x)$, $v = \sigma(y)$, and $w_p = \mathbf{1}_{p=2}$. We work with OpenAI's approximate-derivation jet predicates $\mathrm{JBound}(z, c, d)$ and $\mathrm{JExact}(z, c, d)$ from \cite{OpenAISpectral2026} (\texttt{OAI.NumberTheory.Beal.Jets}), meaning $\|z\|_p \le p^{-c}$ (respectively $\|z\|_p = p^{-c}$) and $\|D(z)\|_p \le p^{-d}$ for every approximate derivation $D : \overline{\mathbb{Q}}_p \to \mathbb{C}_p$.
+
+\begin{lemma}[Universal Unit and Jet Proximity]\label{lem:jets}
+Suppose $n \ge 25000$ and $4AJ = n!$ with $J = A + 1$. For every prime $p$:
+\begin{enumerate}
+\item $\|v + u\|_p = \|-(v+u)\|_p = \|v - u\|_p = 1$, so the common-factor term $\mathrm{padMin}_p(\sigma(a_i), \sigma(b_i))$ equals $0$ for $i \in \{0,1\}$.
+\item If $k_p = v_p(AJ) = 0$ (which implies $p \ge 60$, hence $p \notin \{2,3\}$), then $\mathrm{JExact}(\sigma(a_i)/\sigma(b_i), 0, 0)$ holds for both $i \in \{0,1\}$, giving $\mathrm{Local}(\mathtt{hex}, p, q, \sigma(a_i)/\sigma(b_i), 0)$.
+\item If $k_p = v_p(AJ) \ge 1$, then there is a permutation $(\varepsilon_0, \varepsilon_1) \in \{(+1,-1), (-1,+1)\}$ such that
+\begin{equation}\label{eq:antipodal-jet}
+\mathrm{JBound}\Bigl(\frac{\sigma(a_0)}{\sigma(b_0)} - \varepsilon_0,\; \frac{k_p}{2},\; \frac{k_p}{2} - 1\Bigr)
+\quad\text{and}\quad
+\mathrm{JBound}\Bigl(\frac{\sigma(a_1)}{\sigma(b_1)} - \varepsilon_1,\; \frac{k_p}{2},\; \frac{k_p}{2} - 1\Bigr).
+\end{equation}
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(1) Since $u^2 = A \in \mathbb{N}$ and $v^2 = J \in \mathbb{N}$, ultrametricity gives $\|u\|_p \le 1$ and $\|v\|_p \le 1$, hence $\|v \pm u\|_p \le 1$. Since $(v+u)(v-u) = 1$ has $p$-adic norm $1$, both $\|v+u\|_p = 1$ and $\|v-u\|_p = 1$.
+
+(2) For $p \le 59$, Legendre's formula gives $v_p(n!) \ge \lfloor n/p \rfloor \ge \lfloor 25000/59 \rfloor = 423$, so $k_p \ge 421$. Thus $k_p = 0$ implies $p \ge 60$ and $w_p = 0$. Then $u^2 = A$ and $v^2 = J$ satisfy $\mathrm{JExact}(u^2, 0, 0)$ and $\mathrm{JExact}(v^2, 0, 0)$; extracting square roots via \texttt{JExact.\allowbreak of\_pow} yields $\mathrm{JExact}(u,0,0)$ and $\mathrm{JExact}(v,0,0)$, hence $\mathrm{JExact}((v+u)/(v-u), 0, 0)$ and $\mathrm{JExact}(-(v+u)/(v-u), 0, 0)$. Applying \texttt{Local.inactive} with $m = D = 0$ and $p \ne 3$ gives local gain $0$.
+
+(3) Suppose $k_p \ge 1$. If $p \mid A$, then $v_p(A) = k_p$ and $v_p(J) = 0$. Integer cast and \texttt{JExact.of\_pow} yield
+\[
+\mathrm{JExact}\Bigl(u,\; \frac{k_p}{2},\; \frac{k_p}{2} - 1 - w_p\Bigr), \qquad
+\mathrm{JExact}(v,\; 0,\; -w_p).
+\]
+Since $k_p/2 > 0$, ultrametric subtraction gives $\mathrm{JExact}(v - u, 0, \min(-w_p, k_p/2 - 1 - w_p))$. Meanwhile $\mathrm{JExact}(2, w_p, 0)$ multiplied by $u$ gives $\mathrm{JExact}(2u, w_p + k_p/2, k_p/2 - 1)$, because $\min(w_p + (k_p/2 - 1 - w_p), k_p/2) = k_p/2 - 1$. Dividing $2u$ by the unit $v - u$ gives derivative valuation bound
+\[
+\min\bigl(w_p + \tfrac{k_p}{2} + \min(-w_p, \tfrac{k_p}{2} - 1 - w_p),\; \tfrac{k_p}{2} - 1\bigr)
+= \min(\tfrac{k_p}{2},\; k_p - 1,\; \tfrac{k_p}{2} - 1) = \tfrac{k_p}{2} - 1
+\]
+for every integer $k_p \ge 1$ (including $k_p = 1$, where $k_p - 1 = 0 > -1/2$). Since $w_p \ge 0$, monotonicity lowers the value valuation $w_p + k_p/2$ to $k_p/2$, proving $\mathrm{JBound}(t_0 - 1, k_p/2, k_p/2 - 1)$ via $t_0 - 1 = 2u/(v-u)$. Negating immediately gives $\mathrm{JBound}((-t_0) - (-1), k_p/2, k_p/2 - 1)$. When $p \mid J$, interchanging $u$ and $v$ via $t_0 + 1 = 2v/(v-u)$ yields~\eqref{eq:antipodal-jet} with $(\varepsilon_0,\varepsilon_1) = (-1,+1)$.
+\end{proof}
+
+\subsection{Scoring and Zero-Mean Period-60 Factorial-Ratio Majorant}
+
+Fix the spectral parameter $q = \frac{7}{2} = 3.5$ on $s = \mathtt{Shape.hex}$ ($\sigma_{\mathrm{short}} = \frac{1}{4}\log(4/3)$, $\sigma_{\mathrm{long}} = \frac{1}{4}\log 12$). Recall from~\cite{OpenAISpectral2026} (\texttt{Shape.Local}) that for $c, d \ge 0$ with $d \le c$,
+\begin{align*}
+\mathrm{score}(q, \sigma, c, d) &= \frac{2\bigl(e^{-\sigma/2}\sqrt{q}\sqrt{d(2c - d)} - c\bigr)}{q - 1}, \\
+\mathrm{budget}(q) &= 2\log q + 2\Bigl(\frac{q}{q-1}\log q - \log(q-1)\Bigr) - 4.83.
+\end{align*}
+Define the averaged tame local gain at multiplicity $k \in \mathbb{N}$ ($p > 3$) by
+\[
+G_{\mathrm{tame}}(k) =
+\begin{cases}
+0, & k \in \{0, 2\}, \\
+-\tfrac{1}{2}, & k = 1, \\
+\tfrac{1}{2}\bigl(\mathrm{score}(\tfrac{7}{2}, \sigma_{\mathrm{short}}, \tfrac{k}{2}, \tfrac{k}{2}-1) + \mathrm{score}(\tfrac{7}{2}, \sigma_{\mathrm{long}}, \tfrac{k}{2}, \tfrac{k}{2}-1)\bigr), & k \ge 3,
+\end{cases}
+\]
+realized by \texttt{Local.light} for $k \in \{1,2\}$ and \texttt{Local.active} for $k \ge 3$. For all $k \ge 60$, scaling at $d_0 = \frac{29}{30}$ (\texttt{Local.scaled}) gives slope
+\[
+\frac{\mathrm{score}(\tfrac{7}{2}, \sigma_{\mathrm{short}}, 1, \tfrac{29}{30}) + \mathrm{score}(\tfrac{7}{2}, \sigma_{\mathrm{long}}, 1, \tfrac{29}{30})}{4} = 0.234859\ldots > \rho \coloneqq \frac{2347}{10000} = 0.2347,
+\]
+and at the wild prime $p = 3$ (where $k_3 \ge \lfloor 25000/3 \rfloor = 8333 \ge 63$) the wild depth shifts $3/2$ and $1/2$ lose less than $1$ in total, so the averaged local gain at $p = 3$ is at least $\rho k_3 - 1$.
+
+To control primes with $1 \le k_p < 60$ without invoking analytic prime-distribution estimates, define over the $12$ divisors $D_{60} = \{1,2,3,4,5,6,10,12,15,20,30,60\}$ of $60$ the rational step function
+\begin{equation}\label{eq:psi60}
+\psi_{60}(x) = \sum_{d \in D_{60}} c_d \Bigl\lfloor \frac{x}{d} \Bigr\rfloor,
+\end{equation}
+with exact rational weights
+\begin{align*}
+(c_1, c_2, c_3, c_4, c_5, c_6) &= \Bigl(\frac{7367}{10000},\; -\frac{501}{500},\; -\frac{903}{1250},\; \frac{1199}{10000},\; -\frac{7}{20},\; \frac{191}{400}\Bigr), \\
+(c_{10}, c_{12}, c_{15}, c_{20}, c_{30}, c_{60}) &= \Bigl(-\frac{41}{500},\; -\frac{923}{2500},\; -\frac{193}{10000},\; -\frac{1429}{10000},\; \frac{59}{125},\; -\frac{419}{2500}\Bigr).
+\end{align*}
+One checks directly that:
+\begin{enumerate}
+\item $\sum_{d \in D_{60}} c_d / d = 0$, so $\psi_{60}(x + 60) = \psi_{60}(x)$ for all $x \in \mathbb{N}$;
+\item $\psi_{60}(x) \ge 0$ for all $0 \le x < 60$, hence for all $x \in \mathbb{N}$;
+\item $\psi_{60}(k) \ge \rho k - G_{\mathrm{tame}}(k)$ for every $1 \le k \le 59$.
+\end{enumerate}
+
+By Legendre's formula and $\lfloor\lfloor n/d \rfloor / p^i \rfloor = \lfloor \lfloor n/p^i \rfloor / d \rfloor$,
+\[
+W(n,p) \coloneqq \sum_{d \in D_{60}} c_d\, v_p\bigl(\lfloor n/d \rfloor!\bigr) = \sum_{i \ge 1} \psi_{60}\bigl(\lfloor n/p^i \rfloor\bigr) \ge 0,
+\]
+and $W(n,p) \ge \psi_{60}(\lfloor n/p \rfloor)$. When $n \ge 25000$ and $1 \le k_p < 60$, we necessarily have $p \ge 60$ and $p^2 > n$ (otherwise $p \le \lfloor n/p \rfloor \le k_p \le 59$), so $k_p = v_p(n!) = \lfloor n/p \rfloor$ and $G_{\mathrm{tame}}(k_p) \ge \rho k_p - \psi_{60}(k_p) \ge \rho k_p - W(n,p)$. Thus at \emph{every} prime $p$, the averaged local gain of $\{t_0, t_1\}$ is at least
+\[
+g(p) \coloneqq \rho\,v_p(AJ) - W(n,p) - \mathbf{1}_{p=3}.
+\]
+
+\begin{proposition}[Analytic Exclusion for $n \ge 25000$; \texttt{JSP000328.no\_brocard\_ge\_25000}]\label{prop:large}
+No integer $n \ge 25000$ satisfies $n! + 1 = m^2$.
+\end{proposition}
+\begin{proof}
+Suppose $n \ge 25000$ and $n! + 1 = m^2$. Summing $g(p)\log p$ over all primes gives
+\[
+\sum_p g(p)\log p = \rho\bigl(\log(n!) - \log 4\bigr) - \sum_{d \in D_{60}} c_d \log\bigl(\lfloor n/d \rfloor!\bigr) - \log 3.
+\]
+Since $A_{\mathrm{arch}}(n) > 60 > 9$ for $n \ge 25000$, OpenAI's global cyclic-cover spectral inequality (\texttt{global\_of\_spectral}) yields
+\begin{equation}\label{eq:global}
+\sum_p g(p)\log p \le \frac{5}{6}\log 2 + \frac{1}{6}\log(n!) + \frac{1}{2}\log 3 + \max\bigl(0,\, \log 6 + \mathrm{budget}(3.5)\bigr).
+\end{equation}
+On the other hand, the elementary inductive inequalities $M\log M - M + 1 \le \log(M!) \le (M+1)\log(M+1) - M$ ($M \ge 1$) together with $\sum_{d \in D_{60}} c_d / d = 0$ cancel the $n\log n$ and $-n$ terms inside $\sum_{d \in D_{60}} c_d \log(\lfloor n/d \rfloor!)$, giving for all $n \ge 25000$:
+\begin{align*}
+\Bigl(\rho - \frac{1}{6}\Bigr)\log(n!) - \sum_{d \in D_{60}} c_d \log\bigl(\lfloor n/d \rfloor!\bigr)
+&\ge \frac{2041}{30000}\,n\log n - 0.68651\,n - \frac{34451}{7500}\log n - 5 \\
+&\ge 0.0004\,n - 5 \ge 5,
+\end{align*}
+whereas the remaining constant terms in~\eqref{eq:global} satisfy $\rho\log 4 + \frac{3}{2}\log 3 + \frac{5}{6}\log 2 + \max(0, \log 6 + \mathrm{budget}(3.5)) < 4.8$, a contradiction.
+\end{proof}
+
+\section{Finite Modular Exclusion for \texorpdfstring{$n < 25000$}{n < 25000}}
+
+\begin{proposition}[Small and Intermediate Exclusion; \texttt{JSP000328.no\_brocard\_8\_to\_25000}]\label{prop:small}
+For $0 \le n \le 25000$, the equation $n! + 1 = m^2$ holds if and only if $n \in \{4,5,7\}$.
+\end{proposition}
+\begin{proof}
+For $0 \le n \le 7$, direct inspection gives $0!+1=2$, $1!+1=2$, $2!+1=3$, $3!+1=7$, $4!+1=25=5^2$, $5!+1=121=11^2$, $6!+1=721$ ($26^2=676 < 721 < 729=27^2$), and $7!+1=5041=71^2$.
+
+For $8 \le n \le 25000$, let $\mathcal{P}$ be the set of the first $22$ odd primes exceeding $25000$:
+\begin{align*}
+\mathcal{P} = \{&25013, 25031, 25033, 25037, 25057, 25073, 25087, 25097, 25111, 25117, 25121,\\
+&25127, 25147, 25153, 25163, 25169, 25171, 25183, 25189, 25219, 25229, 25237\}.
+\end{align*}
+If $n! + 1 = m^2$ and $p \in \mathcal{P}$, then $r_{n,p} \coloneqq (n! + 1) \bmod p$ satisfies either $r_{n,p} = 0$ (if $p \mid m$) or $r_{n,p}^{(p-1)/2} \equiv m^{p-1} \equiv 1 \pmod p$ by Fermat's little theorem. Thus finding a single $p \in \mathcal{P}$ with $r_{n,p} \ne 0$ and $r_{n,p}^{(p-1)/2} \bmod p \ne 1$ certifies that $n! + 1$ is not a square. Computing the running residues $n! \bmod p$ ($p \in \mathcal{P}$) across $n = 1, \dots, 25000$ (partitioned in Lean into $13$ chained blocks of length at most $2048$ checked directly by the Lean~4 kernel without \texttt{native\_decide}) produces such a prime $p \in \mathcal{P}$ for every $8 \le n \le 25000$. Combining Propositions~\ref{prop:large} and~\ref{prop:small} proves Theorem~\ref{thm:main}.
+\end{proof}
+
+\begin{thebibliography}{99}\sloppy
+
+\bibitem{Brocard1876}
+H.~Brocard, \emph{Question 166}, Nouvelle Correspondance Math\'ematique \textbf{2} (1876), 287.
+
+\bibitem{Brocard1885}
+H.~Brocard, \emph{Question 1532}, L'Interm\'ediaire des Math\'ematiciens \textbf{6} (1899), 101; \textbf{12} (1905), 100 (following 1885 AFAS query).
+
+\bibitem{Ramanujan1913}
+S.~Ramanujan, \emph{Question 469}, J.~Indian Math.\ Soc.\ \textbf{5} (1913), 59; reprinted in \emph{Collected Papers of Srinivasa Ramanujan}, Cambridge Univ.\ Press, 1927, p.~327.
+
+\bibitem{ErdosGraham1980}
+P.~Erd\H{o}s and R.~L.~Graham, \emph{Old and New Problems and Results in Combinatorial Number Theory}, Monographies de L'Enseignement Math\'ematique \textbf{28}, Universit\'e de Gen\`eve, 1980, p.~77.
+
+\bibitem{Overholt1993}
+M.~Overholt, \emph{The diophantine equation $n! + 1 = m^2$}, Bull.\ London Math.\ Soc.\ \textbf{25} (1993), no.~2, 104.
+
+\bibitem{BerndtGalway2000}
+B.~C.~Berndt and W.~F.~Galway, \emph{On the Brocard--Ramanujan Diophantine equation $n! + 1 = m^2$}, Ramanujan J.\ \textbf{4} (2000), 41--42.
+
+\bibitem{OpenAISpectral2026}
+OpenAI, \emph{Absolute spectral height inequalities on the projective line}, preprint and Lean~4 formalization in \texttt{github.com/openai/math} (commit \texttt{d8a83e95f2784780115951f4e26343f0de305676}, Apache License 2.0), December 14, 2026.
+
+\bibitem{OpenAIBeal2026}
+OpenAI, \emph{Beal's conjecture and primes of order three}, preprint and Lean~4 formalization in \texttt{github.com/openai/math} (commit \texttt{d8a83e95f2784780115951f4e26343f0de305676}, Apache License 2.0), December 14, 2026.
+
+\bibitem{Tariolle2026}
+F.~Tariolle, \emph{Brocard--Ramanujan formalization}, \url{https://github.com/Tariolle/brocard-ramanujan}, December 15, 2026.
+
+\bibitem{Berish2026}
+A.~Berish, \emph{A Lean~4 proof of the Brocard--Ramanujan problem (Erd\H{o}s 398)}, \url{https://github.com/alex-berish/maths/tree/main/brocard-ramanujan}, Zenodo \texttt{doi:10.5281/zenodo.25234335}, December 15, 2026.
+
+\end{thebibliography}
+
+\end{document}
