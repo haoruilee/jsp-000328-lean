@@ -1,0 +1,61 @@
+version: v0.4
+project:
+  name: 'JSP-000328: Resolution of the Brocard–Ramanujan Conjecture n! + 1 = m² (Erdős #398)'
+  description: 'Unconditional Lean 4 formalization of the Brocard–Ramanujan problem (JSP-000328 / Erdős
+    #398): {n : ℕ | ∃ m : ℕ, n! + 1 = m²} = {4, 5, 7}, combining OpenAI''s global cyclic-cover spectral
+    height inequality on P¹ with an antipodal quadratic-root degree-six cyclic-cover reduction, period-60
+    factorial-ratio majorant (N_0 = 25000), and 22-prime Euler-criterion exclusion.'
+  authors:
+  - haoruilee
+  responsible_maintainers:
+  - haoruilee
+  license: Apache-2.0
+classification:
+  arxiv:
+  - math.NT
+  msc2020:
+  - 11D61
+  - 11Y50
+  - 68V20
+sources:
+- title: Resolution of the Brocard–Ramanujan Conjecture via Symmetric Cyclic-Cover Spectral Height Bounds
+  authors:
+  - haoruilee
+  type: paper
+  location: https://github.com/haoruilee/jsp-000328-lean/blob/0f2fb9dc9dbbc6e9483e27799e08f813271b4921/paper/JSP-000328-Brocard.pdf
+  relationship: formalizes
+  note: Accompanying preprint documenting the antipodal quadratic-root reduction and N_0 = 25000 cutoff.
+- title: Absolute spectral height inequalities on the projective line
+  authors:
+  - OpenAI
+  type: paper
+  location: https://github.com/openai/math/blob/d8a83e95f2784780115951f4e26343f0de305676/preprints/Absolute-spectral-height-inequalities-on-the-projective-line-December-14-2026/paper.pdf
+  relationship: background
+  note: OpenAI Math Release preprint, December 14, 2026; 804 unmodified Apache-2.0 OAI.* modules vendored
+    from openai/math@d8a83e95f2784780115951f4e26343f0de305676.
+status:
+  scope: Complete unconditional classification of all natural and integer solutions to n! + 1 = m², matching
+    FormalConjectures/ErdosProblems/398.lean verbatim.
+  proof_commit: 0f2fb9dc9dbbc6e9483e27799e08f813271b4921
+  toolchain: leanprover/lean4:v4.34.1
+  target_theorems:
+  - Erdos398.erdos_398
+  - JSP000328.brocard_ramanujan_positive
+  - JSP000328.brocard_ramanujan_pairs
+  - JSP000328.no_brocard_ge_25000
+  - JSP000328.no_brocard_8_to_25000
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+  - propext
+  - Classical.choice
+  - Quot.sound
+automation:
+  methods:
+  - method: agent
+    framework: AI coding agents under human direction and independent verification
+    prompting_notes: Directed, reviewed, and verified by @haoruilee; all target theorems are kernel-checked
+      with zero sorry, zero custom axioms, and zero native_decide.
+review:
+  status: Pre-submission mechanical verification completed (lean-verify audit.py, --trust=0, standard
+    axioms only); independent maintainer review pending.
