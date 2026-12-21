@@ -32,17 +32,71 @@ jobs:
           lake build
           lake build +verification.SemanticBridge
 
-      - name: Run --trust=0, leanchecker, and axiom audit on Commit A
+      - name: Run --trust=0 on all 20 authored Lean files
         run: |
-          lake env lean --trust=0 -DwarningAsError=true JSP000328/Main.lean
-          lake env lean --trust=0 -DwarningAsError=true verification/SemanticBridge.lean
-          lake env leanchecker verification.SemanticBridge
+          for f in \
+            JSP000328.lean \
+            JSP000328/FactorialStep.lean \
+            JSP000328/CyclicBound.lean \
+            JSP000328/SieveCore.lean \
+            JSP000328/FiniteSieve.lean \
+            JSP000328/Main.lean \
+            verification/SemanticBridge.lean \
+            JSP000328/Chunks/Chunk00.lean \
+            JSP000328/Chunks/Chunk01.lean \
+            JSP000328/Chunks/Chunk02.lean \
+            JSP000328/Chunks/Chunk03.lean \
+            JSP000328/Chunks/Chunk04.lean \
+            JSP000328/Chunks/Chunk05.lean \
+            JSP000328/Chunks/Chunk06.lean \
+            JSP000328/Chunks/Chunk07.lean \
+            JSP000328/Chunks/Chunk08.lean \
+            JSP000328/Chunks/Chunk09.lean \
+            JSP000328/Chunks/Chunk10.lean \
+            JSP000328/Chunks/Chunk11.lean \
+            JSP000328/Chunks/Chunk12.lean; do
+            echo "=== --trust=0: $f ==="
+            lake env lean --trust=0 -DwarningAsError=true "$f"
+          done
+
+      - name: Run per-leaf-module leanchecker across all 19 leaf modules
+        run: |
+          for m in \
+            JSP000328.Chunks.Chunk00 \
+            JSP000328.Chunks.Chunk01 \
+            JSP000328.Chunks.Chunk02 \
+            JSP000328.Chunks.Chunk03 \
+            JSP000328.Chunks.Chunk04 \
+            JSP000328.Chunks.Chunk05 \
+            JSP000328.Chunks.Chunk06 \
+            JSP000328.Chunks.Chunk07 \
+            JSP000328.Chunks.Chunk08 \
+            JSP000328.Chunks.Chunk09 \
+            JSP000328.Chunks.Chunk10 \
+            JSP000328.Chunks.Chunk11 \
+            JSP000328.Chunks.Chunk12 \
+            JSP000328.FactorialStep \
+            JSP000328.CyclicBound \
+            JSP000328.SieveCore \
+            JSP000328.FiniteSieve \
+            JSP000328.Main \
+            verification.SemanticBridge; do
+            echo "=== leanchecker: $m ==="
+            lake env leanchecker "$m"
+          done
+
+      - name: Run full #print axioms audit on all 9 target and bridge declarations
+        run: |
           lake env lean --stdin <<'EOF'
           import JSP000328
           import verification.SemanticBridge
           #print axioms Erdos398.erdos_398
           #print axioms JSP000328.brocard_ramanujan_positive
           #print axioms JSP000328.brocard_ramanujan_pairs
+          #print axioms JSP000328.brocard_iff
           #print axioms JSP000328.no_brocard_ge_25000
           #print axioms JSP000328.no_brocard_8_to_25000
+          #print axioms JSP000328Audit.ambient_erdos_398_formal_conjectures
+          #print axioms JSP000328Audit.ambient_jsp_000328_positive_integers_catalog
+          #print axioms JSP000328Audit.ambient_brocard_ramanujan_integer_solutions
           EOF
